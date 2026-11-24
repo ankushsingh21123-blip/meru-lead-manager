@@ -1,0 +1,1 @@
+{"dependencies":{"cors":"^2.8.5","express":"^4.21.2"},"description":"Lead Manager API — Meru Technosoft screening assignment","engines":{"node":">=22.5"},"main":"src/server.js","name":"lead-manager-backend","private":true,"scripts":{"dev":"node --watch src/server.js","start":"node src/server.js","test":"node --test tests/api.test.js"},"version":"1.0.0"}
