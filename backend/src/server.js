@@ -68,7 +68,8 @@ function createApp(db) {
     }
     const where = clauses.length ? 'WHERE ' + clauses.join(' AND ') : '';
     const total = countStmt(where).get(...params).n;
-    const rows = listStmt(where, `${sort} ${order}`).all(
+    // Several leads can share a timestamp or status. Keep page boundaries stable.
+    const rows = listStmt(where, `${sort} ${order}, id ${order}`).all(
       ...params,
       limit,
       (page - 1) * limit,

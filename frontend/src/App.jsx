@@ -1,5 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { api } from './api';
+import React, { useEffect, useState } from 'react';
+import { api as remote } from './api';
+import { makeDemo } from './demo';
+
+const demo = import.meta.env.MODE === 'demo';
+const api = demo ? makeDemo() : remote;
 
 // Must match backend/src/validate.js — same rules, same messages.
 const SOURCES = ['Website', 'Referral', 'Social Media', 'Cold Call', 'Event', 'Other'];
@@ -51,27 +55,32 @@ export default function App() {
   const [notice, setNotice] = useState(null); // { type: 'ok' | 'error', text }
   const [loading, setLoading] = useState(true);
 
-  // Refetch the table + stats whenever a filter, sort or page changes.
-  const load = useCallback(async () => {
-    try {
-      const [list, counts] = await Promise.all([
-        api.listLeads({ search, status: statusFilter, sort, order, page, limit: PAGE_SIZE }),
-        api.getStats(),
-      ]);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    // A late response for an earlier filter must never replace newer results.
+    let active = true;
+    Promise.all([
+      api.listLeads({ search, status: statusFilter, sort, order, page, limit: PAGE_SIZE }),
+      api.getStats(),
+    ]).then(([list, counts]) => {
+      if (!active) return;
+      const lastPage = Math.max(list.totalPages, 1);
+      if (page > lastPage) {
+        setPage(lastPage);
+        return;
+      }
       setLeads(list.data);
       setTotal(list.total);
-      setTotalPages(Math.max(list.totalPages, 1));
+      setTotalPages(lastPage);
       setStats(counts);
-    } catch (err) {
+    }).catch(err => {
+      if (!active) return;
       setNotice({ type: 'error', text: 'Could not load leads — is the backend running? (' + err.message + ')' });
-    } finally {
-      setLoading(false);
-    }
-  }, [search, statusFilter, sort, order, page]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [search, statusFilter, sort, order, page, revision]);
 
   function startEdit(lead) {
     setEditingId(lead.id);
@@ -110,7 +119,7 @@ export default function App() {
         setNotice({ type: 'ok', text: 'Lead updated.' });
       }
       cancelEdit();
-      load();
+      setRevision(n => n + 1);
     } catch (err) {
       // Backend validation errors come back per field; show them on the form.
       if (err.fields) setFormErrors(err.fields);
@@ -123,7 +132,8 @@ export default function App() {
       await api.deleteLead(deleteTarget.id);
       setNotice({ type: 'ok', text: `Deleted ${deleteTarget.name}.` });
       setDeleteTarget(null);
-      load();
+      if (editingId === deleteTarget.id) cancelEdit();
+      setRevision(n => n + 1);
     } catch (err) {
       setNotice({ type: 'error', text: err.message });
       setDeleteTarget(null);
@@ -134,7 +144,12 @@ export default function App() {
     <main className="container">
       <header>
         <h1>Lead Manager</h1>
-        <p>Track sales leads — add, search, update and delete them in one place.</p>
+        {demo ? (
+          <div className="demo">
+            <span><strong>Practice workspace</strong> · Use fictional details only. Changes stay in this tab until you reload.</span>
+            <button onClick={() => window.location.reload()}>Reset examples</button>
+          </div>
+        ) : <p>Track sales leads — add, search, update and delete them in one place.</p>}
       </header>
 
       {/* Dashboard counts per status (bonus feature) */}
@@ -189,7 +204,7 @@ export default function App() {
               <input
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="+91 98765 43210"
+                placeholder="+1 202 555 0100"
               />
               {formErrors.phone && <small className="error">{formErrors.phone}</small>}
             </label>
@@ -245,6 +260,7 @@ export default function App() {
       <section className="toolbar">
         <input
           type="search"
+          aria-label="Search leads"
           placeholder="Search by name, email or company…"
           value={search}
           onChange={(e) => {
@@ -253,6 +269,7 @@ export default function App() {
           }}
         />
         <select
+          aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);
@@ -268,7 +285,11 @@ export default function App() {
         </select>
         <select
           value={sort}
-          onChange={(e) => setSort(e.target.value)}
+          onChange={(e) => {
+            setSort(e.target.value);
+            setOrder(e.target.value === 'created_at' ? 'desc' : 'asc');
+            setPage(1);
+          }}
           aria-label="Sort by"
         >
           <option value="created_at">Newest first</option>
@@ -291,10 +312,11 @@ export default function App() {
           <p>Loading leads…</p>
         ) : leads.length === 0 ? (
           <p className="empty">
-            No leads yet — add your first one above.
+            {search || statusFilter ? 'No matches. Try a different search or status.' : 'No leads yet — add your first one above.'}
           </p>
         ) : (
           <>
+            <div className="results" role="region" aria-label="Lead results" tabIndex={0}>
             <table>
               <thead>
                 <tr>
@@ -336,6 +358,7 @@ export default function App() {
                 ))}
               </tbody>
             </table>
+            </div>
             <div className="pagination">
               <span>
                 {total} lead{total === 1 ? '' : 's'} · page {page} of {totalPages}

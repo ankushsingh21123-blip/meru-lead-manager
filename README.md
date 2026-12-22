@@ -4,7 +4,7 @@ A small, complete full-stack web app for tracking sales leads: add, list, search
 edit and delete leads, with a per-status dashboard. Built for the Meru Technosoft
 Full Stack Developer screening assignment.
 
-**Live demo:** _(see Deployment below — link added once deployed)_
+**[Practice workspace](https://ankushsingh21123-blip.github.io/meru-lead-manager/)** · Nine fictional leads. All edits reset on reload.
 **Stack:** React (Vite) · Node.js + Express · SQLite (`node:sqlite`)
 
 ## Run it locally
@@ -28,7 +28,7 @@ Run the API tests:
 
 ```bash
 cd backend
-npm test        # 10 tests, node:test — no extra test framework
+npm test        # 11 tests, node:test — no extra test framework
 ```
 
 ## What it does
@@ -87,6 +87,21 @@ npm test        # 10 tests, node:test — no extra test framework
 3. **Edit history / audit log** for status changes, and CSV export of leads.
 
 ## Deployment
+
+### GitHub Pages
+
+The practice workspace uses the same React interface and an in-memory list instead
+of the server. Use fictional details only. Try searching for **Plum Works**, changing
+a lead's status, then selecting **Reset examples**. To check pagination, delete
+the single entry on page two and confirm the remaining eight appear on page one.
+
+From the repository root, run `npm ci --prefix frontend` then
+`npm run build:demo --prefix frontend`. This regenerates the entire `docs/`
+directory. Preview with `python -m http.server 8080 --bind 127.0.0.1 --directory docs`
+and open http://127.0.0.1:8080/. Publish `main` → `/docs` on GitHub Pages.
+The normal build keeps the Express API client.
+
+### Full application
 
 The repo ships with `vercel.json` + `api/index.js` so the app can run on
 Vercel as one service (static frontend + Express as a serverless function).

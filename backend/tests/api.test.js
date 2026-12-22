@@ -150,3 +150,16 @@ test('pagination returns the right page', async () => {
   const ids1 = new Set(page1.body.data.map((l) => l.id));
   assert.ok(page2.body.data.every((l) => !ids1.has(l.id)));
 });
+
+test('equal sort values keep newest IDs first across pages', async () => {
+  const ids = [];
+  for (let i = 0; i < 3; i++) {
+    const body = { name: 'Tie fixture', email: `tie${i}@example.test` };
+    const created = await req('/api/leads', { method: 'POST', body: JSON.stringify(body) });
+    ids.push(created.body.id);
+  }
+  const filter = '/api/leads?search=Tie%20fixture&sort=name&order=desc&limit=2';
+  const first = await req(filter + '&page=1');
+  const next = await req(filter + '&page=2');
+  assert.deepEqual([...first.body.data, ...next.body.data].map(row => row.id), ids.reverse());
+});

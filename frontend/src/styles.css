@@ -302,7 +302,27 @@ th {
   color: var(--muted);
 }
 
+.demo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 14px 18px;
+  margin: 12px 0 20px;
+  background: #e2f3ec;
+  color: #095c42;
+  border-radius: var(--radius);
+}
+.results { overflow-x: auto; }
+.results:focus-visible { outline: 2px solid var(--accent); }
+.pagination, .actions { flex-wrap: wrap; gap: 8px; }
+.modal, .notice { overflow-wrap: anywhere; }
+.grid > label, input, select { min-width: 0; }
+
 @media (max-width: 720px) {
+  .stat:first-child { grid-column: 1 / -1; }
+  .pagination button { padding: 8px 12px; }
   .grid {
     grid-template-columns: 1fr;
   }
